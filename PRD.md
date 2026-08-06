@@ -1,34 +1,33 @@
 # Take Back the House
 
-Point a camera at a blackjack table and it tells the casino which player is counting cards, in real time.
+One camera over a blackjack table, one engine that understands the game: it teaches players the correct play, and it tells the casino which player is counting cards.
 
 ## Problem
 
-Casinos lose millions a year to advantage players, and detection still comes down to surveillance staff watching tables by eye. Disciplined counters go unnoticed for hours, while ordinary players on a hot streak get wrongly accused and backed off.
+Blackjack is the only casino game with a mathematically correct answer for every hand, yet almost nobody plays it correctly, and the few who master counting cost casinos millions. Today learners drill with paper charts and flashcards, while casinos rely on surveillance staff watching tables by eye, missing disciplined counters and wrongly backing off ordinary players on a hot streak.
 
 ## Solution
 
-A live dashboard reconstructs the shoe from the table feed and maintains the Hi-Lo running and true count. For every seat it correlates bet sizing against that count, measures bet spread, and watches for count-aligned strategy deviations, combining them into a risk score. When a seat crosses threshold the dashboard raises an alert and a haptic pager buzzes the floor supervisor.
+A single engine reconstructs the shoe from the table, maintains the Hi-Lo running and true count, and evaluates every hand against basic strategy. Trainer mode turns that into live coaching for a learner: the correct action, the current count, and a running accuracy score. Surveillance mode turns the same signal on the room: it correlates each seat's bet sizing against the count, measures spread and strategy deviations, and pages the floor supervisor through a haptic device when a seat crosses threshold.
 
 ## Core features (V1)
 
-- 6-deck shoe engine with Hi-Lo running count, true count, and penetration
-- Per-seat risk scoring from bet/count correlation, bet spread, and strategy deviations
-- Live table dashboard with sequential card dealing and an alert banner, readable from a projector
-- Manual card entry so a real deck can be dealt in front of judges with no hardware
+- 6-deck shoe engine: Hi-Lo running count, true count, penetration, full basic-strategy evaluation
+- Surveillance mode: per-seat risk score from bet/count correlation, bet spread, and count-aligned deviations, with a live alert banner
+- Trainer mode: correct play and count shown live to a learner, with session accuracy scoring
+- Manual card entry: deal a real physical deck into the system with no hardware required
 - Raspberry Pi Zero 2 W with Camera Module 3 streaming the table, plus a DRV2605L coin-motor pager for supervisor alerts
 
 ## Out of scope
 
-- Multi-table monitoring
+- Multi-table monitoring and cross-session history
 - Player identification, faces, or biometrics
-- Historical database or reporting across sessions
-- Any player-facing output or advice
-- Accounts and authentication
+- Any concealed, wearable, or player-worn output device
+- Accounts, authentication, and payments
 
 ## Success criteria
 
-A judge holds the pager while we deal a live shoe. Within roughly ten hands, the seat that spreads their bets with the count is flagged on screen and the pager buzzes in the judge's hand, while the other three seats stay under threshold.
+On stage, a judge holds the pager while we deal a real deck into the system. Trainer mode calls the correct play on each hand as it is dealt. Then, within roughly ten hands of a counter spreading their bets with the count, that seat is flagged on screen and the pager buzzes in the judge's hand, while the other seats stay under threshold.
 
 ## Tech stack
 
@@ -36,6 +35,5 @@ Next.js 16 + TypeScript + Tailwind on Vercel, OpenCV.js card detection, WebSocke
 
 ---
 
-**Repo:** https://github.com/reedgershman-cmd/take-back-the-house
-**Live:** https://take-back-the-house.vercel.app
+**Repo:** https://github.com/reedgershman-cmd/take-back-the-house · **Live:** https://take-back-the-house.vercel.app
 **Team:** Kai Duwin (captain), Reed Gershman
