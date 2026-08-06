@@ -1,0 +1,28 @@
+# Project rules
+
+## Stack
+- Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
+- Deploy target: Vercel. Everything must build with `npm run build` — no local-only hacks.
+- Prefer server components; use client components only when interactivity requires it.
+- No extra dependencies unless necessary. Prefer what's already installed.
+
+## Code style
+- Simple working code over abstractions. This is a one-night build: no premature generalization, no factories, no config systems.
+- Small files, obvious names. If a function needs a comment to explain what it does, rename it instead.
+- Handle the failure path of every fetch/API call with a visible user-facing state (error message, retry), never a silent console.error.
+- Never leave the app in a broken state at the end of a change. Every change must leave `npm run dev` working.
+
+## Design rules (hard constraints)
+- NO purple/violet gradients. No generic "AI startup" look.
+- NO stock or AI-generated photos.
+- NO fake testimonials, fake reviews, fake logos, or invented metrics.
+- NO scroll-triggered animations. Subtle hover/focus transitions only.
+- NO emoji as icons — use lucide-react icons.
+- NO em dashes in copy.
+- Every page needs a real favicon and a simple real logo mark (text-based is fine).
+- Dark, restrained palette; one accent color; generous whitespace; real copy, not lorem ipsum.
+
+## Workflow
+- After each working feature, stop and tell me to commit before starting the next.
+- When something errors, fix the root cause of that error only — do not refactor unrelated code.
+- Keep the demo path sacred: never break the main flow to add a secondary feature.
