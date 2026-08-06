@@ -84,10 +84,11 @@ export function newTable(seatCount = 4): TableState {
  */
 export function decideBet(seat: Seat, tc: number): number {
   if (seat.profile === "counter") {
-    const units = tc <= 1 ? 1 : Math.min(8, Math.round(tc * 2));
+    // Classic 1-to-N ramp: flat at or below neutral, scaling hard as the count climbs.
+    const units = tc < 0.5 ? 1 : Math.min(10, Math.max(2, Math.round(tc * 3)));
     return seat.baseUnit * units;
   }
-  const wobble = [1, 1, 1, 2, 1, 1, 2, 3][Math.floor(Math.random() * 8)];
+  const wobble = [1, 1, 1, 1, 2, 1, 1, 2][Math.floor(Math.random() * 8)];
   return seat.baseUnit * wobble;
 }
 
@@ -176,7 +177,8 @@ export function riskFor(seat: Seat): RiskBreakdown {
   const maxBet = Math.max(...bets);
   const minBet = Math.min(...bets);
   const spreadRatio = minBet > 0 ? maxBet / minBet : 1;
-  const spread = Math.min(1, (spreadRatio - 1) / 7);
+  // A 1-2x spread is ordinary player variance; 6x+ is a professional ramp.
+  const spread = Math.min(1, Math.max(0, (spreadRatio - 2) / 6));
 
   const deviationCount = hands.filter((h) => h.deviated).length;
   const deviations = Math.min(1, deviationCount / 3);
