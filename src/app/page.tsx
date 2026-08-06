@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ALERT_THRESHOLD,
   RiskBreakdown,
@@ -37,9 +37,22 @@ function Stat({
   );
 }
 
-function SeatSpot({ seat, risk, handNo }: { seat: Seat; risk: RiskBreakdown; handNo: number }) {
+function SeatSpot({
+  seat,
+  risk,
+  handNo,
+  visibleCards,
+  showChips,
+}: {
+  seat: Seat;
+  risk: RiskBreakdown;
+  handNo: number;
+  visibleCards: number;
+  showChips: boolean;
+}) {
   const flagged = risk.score >= ALERT_THRESHOLD;
   const warm = risk.score >= 40 && !flagged;
+  const cards = seat.currentCards.slice(0, visibleCards);
 
   return (
     <div
@@ -52,9 +65,9 @@ function SeatSpot({ seat, risk, handNo }: { seat: Seat; risk: RiskBreakdown; han
       }`}
     >
       <div className="flex h-[80px] items-start gap-1">
-        {seat.currentCards.length > 0 ? (
-          seat.currentCards.map((c, i) => (
-            <PlayingCard key={`${handNo}-${i}`} card={c} size="sm" index={i} />
+        {cards.length > 0 ? (
+          cards.map((c, i) => (
+            <PlayingCard key={`${handNo}-${i}`} card={c} size="sm" index={0} />
           ))
         ) : (
           <EmptySlot />
@@ -62,7 +75,9 @@ function SeatSpot({ seat, risk, handNo }: { seat: Seat; risk: RiskBreakdown; han
       </div>
 
       <div className="h-[62px]">
-        <ChipStack key={`${handNo}-chips`} amount={seat.currentBet} hot={flagged} />
+        {showChips && (
+          <ChipStack key={`${handNo}-chips`} amount={seat.currentBet} hot={flagged} />
+        )}
       </div>
 
       <p className="text-sm font-medium tracking-wide text-neutral-200">{seat.label}</p>
@@ -105,11 +120,57 @@ function SeatSpot({ seat, risk, handNo }: { seat: Seat; risk: RiskBreakdown; han
   );
 }
 
+const DEAL_INTERVAL_MS = 240;
+
 export default function Home() {
   const [table, setTable] = useState<TableState>(() => newTable(4));
+  // How many cards of the current round have landed. Cards are dealt around the
+  // table one at a time, the way a real dealer pitches them.
+  const [dealt, setDealt] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const deal = useCallback(() => setTable((t) => dealRound(t)), []);
-  const reset = useCallback(() => setTable(newTable(4)), []);
+  const seatCount = table.seats.length;
+  const cardsThisRound = seatCount * 2 + 2;
+  const dealing = dealt < cardsThisRound && table.handNumber > 0;
+
+  useEffect(() => {
+    if (!dealing) return;
+    timer.current = setInterval(() => {
+      setDealt((d) => {
+        if (d + 1 >= cardsThisRound && timer.current) clearInterval(timer.current);
+        return d + 1;
+      });
+    }, DEAL_INTERVAL_MS);
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, [dealing, cardsThisRound, table.handNumber]);
+
+  const deal = useCallback(() => {
+    setTable((t) => dealRound(t));
+    setDealt(0);
+  }, []);
+
+  const reset = useCallback(() => {
+    setTable(newTable(4));
+    setDealt(0);
+  }, []);
+
+  /** Deal order: one card to each seat, then the dealer, then a second pass. */
+  const cardsVisibleForSeat = (seatIndex: number) => {
+    let n = 0;
+    for (let round = 0; round < 2; round++) {
+      if (dealt > round * (seatCount + 1) + seatIndex) n++;
+    }
+    return n;
+  };
+  const dealerCardsVisible = () => {
+    let n = 0;
+    for (let round = 0; round < 2; round++) {
+      if (dealt > round * (seatCount + 1) + seatCount) n++;
+    }
+    return n;
+  };
   const toggleProfile = useCallback((id: number) => {
     setTable((t) => ({
       ...t,
@@ -147,10 +208,11 @@ export default function Home() {
         <div className="flex gap-3">
           <button
             onClick={deal}
-            className="rounded-lg px-7 py-3 font-semibold text-neutral-950 shadow-lg transition-transform hover:scale-[1.03] active:scale-95"
+            disabled={dealing}
+            className="rounded-lg px-7 py-3 font-semibold text-neutral-950 shadow-lg transition-transform hover:scale-[1.03] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
             style={{ backgroundColor: "var(--gold)" }}
           >
-            Deal hand
+            {dealing ? "Dealing..." : "Deal hand"}
           </button>
           <button
             onClick={reset}
@@ -181,14 +243,16 @@ export default function Home() {
             <div className="flex flex-col items-center gap-2.5">
               <p className="text-[11px] uppercase tracking-[0.35em] text-emerald-100/60">Dealer</p>
               <div className="flex h-[110px] items-start gap-1.5">
-                {dealerUp ? (
+                {dealerUp && dealerCardsVisible() > 0 ? (
                   <>
                     <PlayingCard key={`d-${table.handNumber}`} card={dealerUp} index={0} />
-                    <FaceDownCard index={1} />
+                    {dealerCardsVisible() > 1 && (
+                      <FaceDownCard key={`dh-${table.handNumber}`} index={0} />
+                    )}
                   </>
                 ) : (
                   <div className="flex h-full items-center text-sm text-emerald-100/40">
-                    press deal to start the shoe
+                    {table.handNumber > 0 ? "" : "press deal to start the shoe"}
                   </div>
                 )}
               </div>
@@ -198,12 +262,14 @@ export default function Home() {
             </div>
 
             <div className="mt-7 grid grid-cols-4 gap-4">
-              {table.seats.map((seat) => (
+              {table.seats.map((seat, i) => (
                 <SeatSpot
                   key={seat.id}
                   seat={seat}
                   risk={risks.get(seat.id)!}
                   handNo={table.handNumber}
+                  visibleCards={cardsVisibleForSeat(i)}
+                  showChips={table.handNumber > 0}
                 />
               ))}
             </div>
