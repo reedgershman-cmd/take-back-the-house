@@ -1,43 +1,41 @@
-# PRD: Take Back the House
+# Take Back the House
 
-**One-line pitch:** Real-time advantage-play detection for casino operators - a camera watches the blackjack table, tracks the count, and flags card counters before the house loses money.
+Point a camera at a blackjack table and it tells the casino which player is counting cards, in real time.
 
 ## Problem
 
-Casinos lose an estimated hundreds of millions annually to advantage play. Detection today depends on surveillance staff manually watching tables and eyeballing bet patterns, which misses disciplined counters and produces false accusations of ordinary players.
+Casinos lose millions a year to advantage players, and detection still comes down to surveillance staff watching tables by eye. Disciplined counters go unnoticed for hours, while ordinary players on a hot streak get wrongly accused and backed off.
 
 ## Solution
 
-A camera node over the table feeds a live dashboard that reconstructs the shoe, maintains the true count, and correlates each seat's bet sizing and playing decisions against that count. Seats whose behavior tracks the count get a rising risk score. When a seat crosses threshold, the dashboard alerts and a haptic pager buzzes the floor supervisor.
+A live dashboard reconstructs the shoe from the table feed and maintains the Hi-Lo running and true count. For every seat it correlates bet sizing against that count, measures bet spread, and watches for count-aligned strategy deviations, combining them into a risk score. When a seat crosses threshold the dashboard raises an alert and a haptic pager buzzes the floor supervisor.
 
-## Core loop
+## Core features (V1)
 
-Camera captures table -> cards recognized -> running and true count updated -> per-seat bet-to-count correlation and basic-strategy deviation computed -> composite risk score -> visual alert plus haptic page above threshold.
-
-## In scope tonight
-
-- 6-deck shoe engine with Hi-Lo running and true count
-- Per-seat risk scoring from bet-to-count correlation and strategy deviation
-- Projector-readable live dashboard with table diagram and alert banner
-- Simulation mode (works with no hardware) and manual entry mode
-- Raspberry Pi Zero 2 W + Camera Module 3 node streaming video; DRV2605L coin-motor pager for alerts
+- 6-deck shoe engine with Hi-Lo running count, true count, and penetration
+- Per-seat risk scoring from bet/count correlation, bet spread, and strategy deviations
+- Live table dashboard with sequential card dealing and an alert banner, readable from a projector
+- Manual card entry so a real deck can be dealt in front of judges with no hardware
+- Raspberry Pi Zero 2 W with Camera Module 3 streaming the table, plus a DRV2605L coin-motor pager for supervisor alerts
 
 ## Out of scope
 
-Multi-table monitoring, player identification or biometrics, historical database, any player-facing output.
-
-## Stack
-
-Next.js, TypeScript, Tailwind, OpenCV.js for card detection, WebSocket to a Raspberry Pi Zero 2 W running picamera2 and an Adafruit DRV2605L haptic driver. Deployed on Vercel.
-
-## How we used AI
-
-Built end to end in Cursor. Project constraints encoded in `.cursorrules`; agent-driven development for the shoe engine, risk scoring, CV pipeline, and Pi service.
+- Multi-table monitoring
+- Player identification, faces, or biometrics
+- Historical database or reporting across sessions
+- Any player-facing output or advice
+- Accounts and authentication
 
 ## Success criteria
 
-By 9:15, a judge holding the pager watches us deal a live shoe, and when a seat spreads their bets with the count the dashboard flags them and the pager buzzes.
+A judge holds the pager while we deal a live shoe. Within roughly ten hands, the seat that spreads their bets with the count is flagged on screen and the pager buzzes in the judge's hand, while the other three seats stay under threshold.
 
-## Team
+## Tech stack
 
-Kai Duwin (captain), Reed Gershman
+Next.js 16 + TypeScript + Tailwind on Vercel, OpenCV.js card detection, WebSocket to a Raspberry Pi Zero 2 W running picamera2 and an Adafruit DRV2605L haptic driver. Built with AI-driven development; rules in `.cursorrules`.
+
+---
+
+**Repo:** https://github.com/reedgershman-cmd/take-back-the-house
+**Live:** https://take-back-the-house.vercel.app
+**Team:** Kai Duwin (captain), Reed Gershman
