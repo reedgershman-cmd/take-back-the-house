@@ -49,7 +49,7 @@ export interface TableState {
   handNumber: number;
 }
 
-export const ALERT_THRESHOLD = 70;
+export const ALERT_THRESHOLD = 65;
 export const MIN_HANDS_FOR_SCORE = 4;
 
 export function newSeat(id: number, profile: SeatProfile = "normal"): Seat {
@@ -84,8 +84,9 @@ export function newTable(seatCount = 4): TableState {
  */
 export function decideBet(seat: Seat, tc: number): number {
   if (seat.profile === "counter") {
-    // Classic 1-to-N ramp: flat at or below neutral, scaling hard as the count climbs.
-    const units = tc < 0.5 ? 1 : Math.min(10, Math.max(2, Math.round(tc * 3)));
+    // Classic 1-to-N ramp: table minimum while the count is neutral or negative,
+    // scaling hard the moment it goes positive.
+    const units = tc <= -0.5 ? 1 : Math.min(12, Math.max(2, Math.round(2 + tc * 3)));
     return seat.baseUnit * units;
   }
   const wobble = [1, 1, 1, 1, 2, 1, 1, 2][Math.floor(Math.random() * 8)];
@@ -180,10 +181,17 @@ export function riskFor(seat: Seat): RiskBreakdown {
   // A 1-2x spread is ordinary player variance; 6x+ is a professional ramp.
   const spread = Math.min(1, Math.max(0, (spreadRatio - 2) / 6));
 
+  // Correlation only means something if the player actually varies their bet.
+  // A flat bettor can correlate with the count by chance; that is not a signal.
+  const variation = Math.min(1, Math.max(0, (spreadRatio - 1) / 2));
+
   const deviationCount = hands.filter((h) => h.deviated).length;
   const deviations = Math.min(1, deviationCount / 3);
 
-  const score = Math.round(corr * 60 + spread * 25 + deviations * 15);
+  // Correlation carries the most weight: a player whose bet size tracks the count
+  // this closely is the core signature of advantage play. Spread and strategy
+  // deviations corroborate it.
+  const score = Math.round(corr * variation * 75 + spread * 15 + deviations * 10);
   return { correlation: corr, spread, deviations, score: Math.min(100, score) };
 }
 
