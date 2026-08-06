@@ -11,73 +11,74 @@ import {
   riskFor,
   shoeProgress,
 } from "@/lib/engine";
-import { Card } from "@/lib/blackjack";
+import { ChipStack, FaceDownCard, PlayingCard } from "@/components/PlayingCard";
 
-const SUIT_GLYPH: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-
-function CardChip({ card }: { card: Card }) {
-  const red = card.suit === "H" || card.suit === "D";
+function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <span
-      className={`inline-flex h-11 w-8 items-center justify-center rounded border border-neutral-700 bg-neutral-900 text-base font-semibold tabular-nums ${
-        red ? "text-rose-400" : "text-neutral-100"
-      }`}
-    >
-      {card.rank}
-      {SUIT_GLYPH[card.suit]}
-    </span>
+    <div className="rounded-lg border border-neutral-800 bg-neutral-900 px-5 py-4">
+      <p className="text-xs uppercase tracking-widest text-neutral-500">{label}</p>
+      <p className={`mt-1 text-4xl font-bold tabular-nums ${accent ?? "text-neutral-100"}`}>
+        {value}
+      </p>
+    </div>
   );
 }
 
-function SeatCard({ seat, risk }: { seat: Seat; risk: RiskBreakdown }) {
+function SeatSpot({ seat, risk }: { seat: Seat; risk: RiskBreakdown }) {
   const flagged = risk.score >= ALERT_THRESHOLD;
+  const warm = risk.score >= 40 && !flagged;
+
   return (
     <div
-      className={`rounded-lg border p-5 transition-colors ${
-        flagged ? "border-rose-500 bg-rose-950/30" : "border-neutral-800 bg-neutral-950"
+      className={`flex flex-col items-center gap-2 rounded-xl border-2 px-4 py-4 transition-colors ${
+        flagged
+          ? "border-rose-500 bg-rose-950/50"
+          : warm
+            ? "border-amber-600/60 bg-amber-950/20"
+            : "border-white/10 bg-black/20"
       }`}
     >
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-lg font-medium text-neutral-200">{seat.label}</h3>
+      <div className="flex h-20 gap-1">
+        {seat.currentCards.length > 0 ? (
+          seat.currentCards.map((c, i) => <PlayingCard key={i} card={c} size="sm" />)
+        ) : (
+          <div className="flex h-14 w-10 items-center justify-center rounded-md border border-dashed border-white/20" />
+        )}
+      </div>
+
+      <ChipStack amount={seat.currentBet} />
+
+      <p className="text-sm font-medium text-neutral-300">{seat.label}</p>
+
+      <div className="flex items-baseline gap-2">
         <span
           className={`text-3xl font-bold tabular-nums ${
-            flagged ? "text-rose-400" : risk.score >= 40 ? "text-amber-400" : "text-neutral-500"
+            flagged ? "text-rose-400" : warm ? "text-amber-400" : "text-neutral-500"
           }`}
         >
           {risk.score}
         </span>
+        <span className="text-xs uppercase tracking-wide text-neutral-500">risk</span>
       </div>
 
-      <div className="mt-3 flex gap-1.5">
-        {seat.currentCards.length > 0 ? (
-          seat.currentCards.map((c, i) => <CardChip key={i} card={c} />)
-        ) : (
-          <span className="text-sm text-neutral-600">no cards</span>
-        )}
-      </div>
-
-      <div className="mt-4 space-y-1 text-sm text-neutral-400">
+      <div className="w-full space-y-0.5 text-xs text-neutral-400">
         <div className="flex justify-between">
-          <span>Bet</span>
-          <span className="tabular-nums text-neutral-200">${seat.currentBet}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Bet/count correlation</span>
+          <span>corr</span>
           <span className="tabular-nums">{risk.correlation.toFixed(2)}</span>
         </div>
         <div className="flex justify-between">
-          <span>Spread</span>
+          <span>spread</span>
           <span className="tabular-nums">{(risk.spread * 100).toFixed(0)}%</span>
         </div>
         <div className="flex justify-between">
-          <span>Hands</span>
+          <span>hands</span>
           <span className="tabular-nums">{seat.history.length}</span>
         </div>
       </div>
 
       {flagged && (
-        <p className="mt-4 rounded border border-rose-800 bg-rose-950/60 px-3 py-2 text-sm font-medium text-rose-300">
-          Advantage play suspected
+        <p className="w-full rounded bg-rose-900/70 px-2 py-1 text-center text-xs font-semibold uppercase tracking-wide text-rose-200">
+          Flagged
         </p>
       )}
     </div>
@@ -89,7 +90,6 @@ export default function Home() {
 
   const deal = useCallback(() => setTable((t) => dealRound(t)), []);
   const reset = useCallback(() => setTable(newTable(4)), []);
-
   const toggleProfile = useCallback((id: number) => {
     setTable((t) => ({
       ...t,
@@ -108,22 +108,27 @@ export default function Home() {
   const dealerUp = table.dealerCards[0];
 
   return (
-    <main className="min-h-screen bg-neutral-950 px-8 py-8 text-neutral-100">
-      <header className="mb-8 flex items-end justify-between border-b border-neutral-800 pb-6">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Take Back the House</h1>
-          <p className="mt-1 text-neutral-400">Real-time advantage play detection</p>
+    <main className="min-h-screen bg-neutral-950 px-8 py-6 text-neutral-100">
+      <header className="mb-6 flex items-end justify-between border-b border-neutral-800 pb-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded border-2 border-amber-400 text-lg font-bold text-amber-400">
+            H
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Take Back the House</h1>
+            <p className="text-sm text-neutral-400">Table 7 &middot; live advantage play detection</p>
+          </div>
         </div>
         <div className="flex gap-3">
           <button
             onClick={deal}
-            className="rounded bg-neutral-100 px-6 py-3 text-lg font-medium text-neutral-950 transition-colors hover:bg-white"
+            className="rounded bg-amber-400 px-6 py-3 font-semibold text-neutral-950 transition-colors hover:bg-amber-300"
           >
             Deal hand
           </button>
           <button
             onClick={reset}
-            className="rounded border border-neutral-700 px-6 py-3 text-lg font-medium text-neutral-300 transition-colors hover:border-neutral-500"
+            className="rounded border border-neutral-700 px-6 py-3 font-medium text-neutral-300 transition-colors hover:border-neutral-500"
           >
             New shoe
           </button>
@@ -131,86 +136,81 @@ export default function Home() {
       </header>
 
       {flagged.length > 0 && (
-        <div className="mb-8 rounded-lg border-2 border-rose-500 bg-rose-950/40 px-6 py-5">
-          <p className="text-2xl font-bold text-rose-300">
-            ADVANTAGE PLAY DETECTED &mdash;{" "}
-            {flagged.map((s) => s.label).join(", ")}
+        <div className="mb-6 rounded-lg border-2 border-rose-500 bg-rose-950/40 px-6 py-4">
+          <p className="text-2xl font-bold tracking-tight text-rose-300">
+            ADVANTAGE PLAY DETECTED &mdash; {flagged.map((s) => s.label).join(", ")}
           </p>
           <p className="mt-1 text-rose-400">
-            Bet sizing tracks the count. Recommend floor supervisor review.
+            Bet sizing tracks the running count. Recommend floor supervisor review.
           </p>
         </div>
       )}
 
-      <section className="mb-8 grid grid-cols-4 gap-6">
-        <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-6">
-          <p className="text-sm uppercase tracking-wide text-neutral-500">Running count</p>
-          <p className="mt-2 text-5xl font-bold tabular-nums">{table.running}</p>
-        </div>
-        <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-6">
-          <p className="text-sm uppercase tracking-wide text-neutral-500">True count</p>
-          <p
-            className={`mt-2 text-5xl font-bold tabular-nums ${
-              table.true >= 2 ? "text-emerald-400" : ""
-            }`}
-          >
-            {table.true.toFixed(1)}
-          </p>
-        </div>
-        <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-6">
-          <p className="text-sm uppercase tracking-wide text-neutral-500">Penetration</p>
-          <p className="mt-2 text-5xl font-bold tabular-nums">
-            {(shoeProgress(table) * 100).toFixed(0)}%
-          </p>
-        </div>
-        <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-6">
-          <p className="text-sm uppercase tracking-wide text-neutral-500">Hands dealt</p>
-          <p className="mt-2 text-5xl font-bold tabular-nums">{table.handNumber}</p>
-        </div>
-      </section>
+      <div className="grid grid-cols-[1fr_320px] gap-6">
+        <section
+          className="rounded-2xl border-8 border-amber-950/80 p-8 shadow-2xl"
+          style={{
+            background: "radial-gradient(ellipse at 50% 0%, #15803d 0%, #14532d 55%, #052e16 100%)",
+          }}
+        >
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-xs uppercase tracking-[0.3em] text-emerald-200/70">Dealer</p>
+            <div className="flex h-20 gap-1">
+              {dealerUp ? (
+                <>
+                  <PlayingCard card={dealerUp} />
+                  <FaceDownCard />
+                </>
+              ) : (
+                <div className="flex items-center text-sm text-emerald-200/50">
+                  waiting for first hand
+                </div>
+              )}
+            </div>
+            <p className="mt-1 text-xs uppercase tracking-widest text-emerald-200/50">
+              Blackjack pays 3 to 2 &middot; dealer stands on all 17
+            </p>
+          </div>
 
-      <section className="mb-8 rounded-lg border border-neutral-800 bg-neutral-900 p-6">
-        <p className="text-sm uppercase tracking-wide text-neutral-500">Dealer</p>
-        <div className="mt-3 flex gap-1.5">
-          {dealerUp ? (
-            <>
-              <CardChip card={dealerUp} />
-              <span className="inline-flex h-11 w-8 items-center justify-center rounded border border-neutral-700 bg-neutral-800 text-neutral-600">
-                ?
-              </span>
-            </>
-          ) : (
-            <span className="text-sm text-neutral-600">waiting for first hand</span>
-          )}
-        </div>
-      </section>
+          <div className="mt-8 grid grid-cols-4 gap-4">
+            {table.seats.map((seat) => (
+              <SeatSpot key={seat.id} seat={seat} risk={risks.get(seat.id)!} />
+            ))}
+          </div>
+        </section>
 
-      <section className="grid grid-cols-4 gap-6">
-        {table.seats.map((seat) => (
-          <SeatCard key={seat.id} seat={seat} risk={risks.get(seat.id)!} />
-        ))}
-      </section>
+        <aside className="space-y-4">
+          <Stat label="Running count" value={String(table.running)} />
+          <Stat
+            label="True count"
+            value={table.true.toFixed(1)}
+            accent={table.true >= 2 ? "text-emerald-400" : undefined}
+          />
+          <Stat label="Penetration" value={`${(shoeProgress(table) * 100).toFixed(0)}%`} />
+          <Stat label="Hands dealt" value={String(table.handNumber)} />
 
-      <section className="mt-10 border-t border-neutral-800 pt-6">
-        <p className="mb-3 text-sm uppercase tracking-wide text-neutral-500">
-          Simulation controls
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {table.seats.map((seat) => (
-            <button
-              key={seat.id}
-              onClick={() => toggleProfile(seat.id)}
-              className={`rounded border px-4 py-2 text-sm transition-colors ${
-                seat.profile === "counter"
-                  ? "border-amber-600 bg-amber-950/40 text-amber-300"
-                  : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
-              }`}
-            >
-              {seat.label}: {seat.profile === "counter" ? "plays like a counter" : "normal player"}
-            </button>
-          ))}
-        </div>
-      </section>
+          <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-4">
+            <p className="mb-3 text-xs uppercase tracking-widest text-neutral-500">
+              Simulation controls
+            </p>
+            <div className="space-y-2">
+              {table.seats.map((seat) => (
+                <button
+                  key={seat.id}
+                  onClick={() => toggleProfile(seat.id)}
+                  className={`w-full rounded border px-3 py-2 text-left text-sm transition-colors ${
+                    seat.profile === "counter"
+                      ? "border-amber-600 bg-amber-950/40 text-amber-300"
+                      : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
+                  }`}
+                >
+                  {seat.label}: {seat.profile === "counter" ? "counter" : "normal"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }
