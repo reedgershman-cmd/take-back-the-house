@@ -8,7 +8,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { Card, PlayAction, PlayDecision } from "@/lib/engine";
-import { DEFAULT_RULES, createShoe, decide, describeHand, observe, resetShoe, undo } from "@/lib/engine";
+import { DEFAULT_RULES, createShoe, decide, describeHand, drawCard, observe, resetShoe, undo } from "@/lib/engine";
 import type { Attempt, TrainerSession } from "@/lib/trainer";
 import { newSession, record } from "@/lib/trainer";
 import { pulse } from "@/lib/pagerClient";
@@ -65,6 +65,7 @@ export default function TrainerPage() {
   const [session, setSession] = useState<TrainerSession>(() => newSession());
   const [guess, setGuess] = useState<PlayAction | null>(null);
   const [handNumber, setHandNumber] = useState(1);
+  const [mode, setMode] = useState<"deal" | "manual">("deal");
 
   const { player, dealerUp } = useMemo(() => {
     const p: Card[] = [];
@@ -107,12 +108,42 @@ export default function TrainerPage() {
     setGuess(null);
   }, [entries.length]);
 
+  /** Deal a fresh hand from the shoe: player, dealer upcard, player. */
+  const dealHand = useCallback(() => {
+    let next = shoe;
+    const dealt: Entry[] = [];
+    for (const to of ["player", "dealer", "player"] as const) {
+      const card = drawCard(next);
+      if (!card) break;
+      next = observe(next, card);
+      dealt.push({ card, to });
+    }
+    if (dealt.length < 3) return; // Shoe is spent; the learner needs a new one.
+    setEntries(dealt);
+    setShoe(next);
+    setGuess(null);
+    setTarget("player");
+  }, [shoe]);
+
+  /** Give the player one more card and re-open the call. */
+  const hitOnce = useCallback(() => {
+    const card = drawCard(shoe);
+    if (!card) return;
+    setShoe(observe(shoe, card));
+    setEntries((prev) => [...prev, { card, to: "player" }]);
+    setGuess(null);
+  }, [shoe]);
+
   const nextHand = useCallback(() => {
-    setEntries([]);
     setGuess(null);
     setTarget("player");
     setHandNumber((n) => n + 1);
-  }, []);
+    if (mode === "deal") {
+      dealHand();
+      return;
+    }
+    setEntries([]);
+  }, [mode, dealHand]);
 
   const newShoe = useCallback(() => {
     setShoe((s) => resetShoe(s));
@@ -149,8 +180,13 @@ export default function TrainerPage() {
           ? "correct"
           : "incorrect";
       void pulse(pattern, `${decision.handLabel} vs ${decision.dealerLabel}`);
+      // When the correct play is to hit, the hand is not over. Deal the next
+      // card so the drill continues, after a beat so the verdict lands first.
+      if (mode === "deal" && decision.action === "hit") {
+        window.setTimeout(hitOnce, 1100);
+      }
     },
-    [decision, dealerUp, guess, handNumber, player, shoe.trueCount],
+    [decision, dealerUp, guess, handNumber, player, shoe.trueCount, mode, hitOnce],
   );
 
   return (
@@ -219,14 +255,69 @@ export default function TrainerPage() {
             </div>
           </section>
 
-          <CardEntry
-            target={target}
-            onTargetChange={setTarget}
-            onAdd={addCard}
-            onUndo={undoCard}
-            onNextHand={nextHand}
-            hasDealerUp={dealerUp !== null}
-          />
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/50">
+                How cards arrive
+              </span>
+              <div className="flex rounded-xl border border-white/15 bg-black/40 p-1">
+                <button
+                  type="button"
+                  onClick={() => setMode("deal")}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                    mode === "deal"
+                      ? "bg-[var(--gold)] text-black"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  Deal to me
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("manual")}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                    mode === "manual"
+                      ? "bg-[var(--gold)] text-black"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  I have a real deck
+                </button>
+              </div>
+            </div>
+
+            {mode === "deal" ? (
+              <div className="mt-4 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={dealHand}
+                  className="rounded-xl bg-[var(--gold)] px-5 py-2.5 text-sm font-bold text-black transition hover:brightness-110 active:scale-95"
+                >
+                  {entries.length === 0 ? "Deal a hand" : "Deal a new hand"}
+                </button>
+                <p className="min-w-0 flex-1 text-sm text-white/50">
+                  Cards are drawn from the live shoe, so the count you are tracking is real.
+                  When the correct play is to hit, the next card comes to you automatically.
+                </p>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-white/50">
+                Deal a physical deck into the app and it will track the shoe for you. Use this
+                at a real table.
+              </p>
+            )}
+          </section>
+
+          {mode === "manual" && (
+            <CardEntry
+              target={target}
+              onTargetChange={setTarget}
+              onAdd={addCard}
+              onUndo={undoCard}
+              onNextHand={nextHand}
+              hasDealerUp={dealerUp !== null}
+            />
+          )}
 
           <CoachPanel
             decision={decision}
