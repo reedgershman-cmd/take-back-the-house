@@ -1,28 +1,57 @@
-# Project rules
+# Take Back the House: repository conventions
 
-## Stack
-- Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
-- Deploy target: Vercel. Everything must build with `npm run build` — no local-only hacks.
-- Prefer server components; use client components only when interactivity requires it.
-- No extra dependencies unless necessary. Prefer what's already installed.
+## Architecture
 
-## Code style
-- Simple working code over abstractions. This is a one-night build: no premature generalization, no factories, no config systems.
-- Small files, obvious names. If a function needs a comment to explain what it does, rename it instead.
-- Handle the failure path of every fetch/API call with a visible user-facing state (error message, retry), never a silent console.error.
-- Never leave the app in a broken state at the end of a change. Every change must leave `npm run dev` working.
+The engine under `src/lib/engine/` is pure. No React, no I/O, no framework imports, no
+`Date.now()` inside state transitions. Every state transition is a pure function that
+returns new state rather than mutating its argument. This is what makes undo free and the
+suite dense. Do not introduce a mutable engine.
 
-## Design rules (hard constraints)
-- NO purple/violet gradients. No generic "AI startup" look.
-- NO stock or AI-generated photos.
-- NO fake testimonials, fake reviews, fake logos, or invented metrics.
-- NO scroll-triggered animations. Subtle hover/focus transitions only.
-- NO emoji as icons — use lucide-react icons.
-- NO em dashes in copy.
-- Every page needs a real favicon and a simple real logo mark (text-based is fine).
-- Dark, restrained palette; one accent color; generous whitespace; real copy, not lorem ipsum.
+UI lives in `src/app/` and `src/components/`. It reads from the engine and never
+reimplements game logic. If a component is computing a hand total, that belongs in the
+engine.
 
-## Workflow
-- After each working feature, stop and tell me to commit before starting the next.
-- When something errors, fix the root cause of that error only — do not refactor unrelated code.
-- Keep the demo path sacred: never break the main flow to add a secondary feature.
+## Correctness
+
+Blackjack has published correct answers. Do not derive strategy from memory or from an AI
+summary. Check every table cell against an authoritative 6-deck S17 chart before shipping
+it, and add a regression test for any cell that was wrong on the first pass.
+
+The Illustrious 18 have directions, not just indices. Five of them fire when the true count
+drops *below* the index. Getting the direction wrong produces plausible output that is
+silently backwards, so every deviation needs a test asserting it fires at the index and not
+one point short of it.
+
+## Tests
+
+Run `npm test` before every commit. Write tests that would catch a real bug: invariants
+(a full shoe sums to running count 0), edge cases (ace demotion, blackjack only at two
+cards), purity (observe does not mutate), and boundaries (fires at the index, not before).
+Do not add tests that only restate the implementation.
+
+## TypeScript
+
+Strict mode. No `any`. No unused variables, since `next lint` runs in CI. Exported
+functions get JSDoc. Prefer readonly arrays and discriminated unions over loose strings.
+
+## Hardware
+
+Hardware is always optional. Every hardware path imports its driver inside a try/except or
+try/catch and falls back to a simulated driver that logs instead of failing. The web app
+must never return a 500 because a Pi is absent. Never report `mode: "hardware"` when
+running simulated. Honesty about what is real is a hard requirement, not a preference.
+
+Cap haptic pulses at 500ms and rate limit them. A coin motor driven continuously gets hot.
+
+## Writing
+
+No emoji. No em dashes. No purple gradients. Buttons get real words, not bare icons.
+UI copy is plain and specific: say "New shoe", not "Reset everything". Comments explain a
+constraint the code cannot show, never what the next line does.
+
+## Scope
+
+No player identification, faces, or biometrics. No concealed or player-worn output device.
+The pager is a handheld, openly held training aid. A concealed device used to aid card
+counting is a felony under Nevada NRS 465.075, so that line is not a style preference and
+is not negotiable.
