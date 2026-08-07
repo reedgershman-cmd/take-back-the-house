@@ -188,13 +188,13 @@ export default function CardEntry({
             ))}
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-7 gap-1.5 sm:grid-cols-13">
+        <div className="mt-2 grid grid-cols-7 gap-1.5 sm:grid-cols-[repeat(13,minmax(0,1fr))]">
           {RANKS.map((rank) => (
             <button
               key={rank}
               type="button"
               onClick={() => quickPick(rank)}
-              className="tabular rounded-lg border border-white/12 bg-white/[0.06] py-2.5 text-sm font-bold text-white transition hover:border-[var(--gold)] hover:bg-[var(--gold)] hover:text-black active:scale-95"
+              className="tabular rounded-lg border border-white/10 bg-white/[0.06] py-2.5 text-sm font-bold text-white transition hover:border-[var(--gold)] hover:bg-[var(--gold)] hover:text-black active:scale-95"
             >
               {rank}
             </button>

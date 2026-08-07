@@ -87,30 +87,24 @@ export default function TrainerPage() {
 
   const addCard = useCallback(
     (card: Card) => {
-      setEntries((prev) => {
-        const dealerSeen = prev.some((e) => e.to === "dealer");
-        const playerSeen = prev.filter((e) => e.to === "player").length;
-        const to = target;
-        // Default deal order: first card to the player, second to the dealer
-        // upcard, everything after that to the player as they hit.
-        if (to === "player" && playerSeen === 0 && !dealerSeen) setTarget("dealer");
-        if (to === "dealer") setTarget("player");
-        return [...prev, { card, to }];
-      });
+      const to = target;
+      setEntries((prev) => [...prev, { card, to }]);
       setShoe((prev) => observe(prev, card));
       setGuess(null);
+      // Default deal order: first card to the player, second to the dealer
+      // upcard, everything after that to the player as they hit.
+      if (to === "dealer") setTarget("player");
+      else if (player.length === 0 && dealerUp === null) setTarget("dealer");
     },
-    [target],
+    [target, player.length, dealerUp],
   );
 
   const undoCard = useCallback(() => {
-    setEntries((prev) => {
-      if (prev.length === 0) return prev;
-      setShoe((s) => undo(s));
-      return prev.slice(0, -1);
-    });
+    if (entries.length === 0) return;
+    setEntries((prev) => prev.slice(0, -1));
+    setShoe((s) => undo(s));
     setGuess(null);
-  }, []);
+  }, [entries.length]);
 
   const nextHand = useCallback(() => {
     setEntries([]);
