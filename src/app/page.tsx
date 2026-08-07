@@ -11,6 +11,7 @@ import type { Card, PlayAction, PlayDecision } from "@/lib/engine";
 import { DEFAULT_RULES, createShoe, decide, describeHand, observe, resetShoe, undo } from "@/lib/engine";
 import type { Attempt, TrainerSession } from "@/lib/trainer";
 import { newSession, record } from "@/lib/trainer";
+import { pulse } from "@/lib/pagerClient";
 import CardEntry, { type EntryTarget } from "@/components/CardEntry";
 import CardFace from "@/components/CardFace";
 import CoachPanel from "@/components/CoachPanel";
@@ -141,6 +142,13 @@ export default function TrainerPage() {
       };
       setSession((s) => record(s, attempt));
       setGuess(action);
+      // A deviation is the teaching moment, so it outranks the plain right/wrong buzz.
+      const pattern = attempt.usedDeviation
+        ? "deviation"
+        : attempt.wasCorrect
+          ? "correct"
+          : "incorrect";
+      void pulse(pattern, `${decision.handLabel} vs ${decision.dealerLabel}`);
     },
     [decision, dealerUp, guess, handNumber, player, shoe.trueCount],
   );
